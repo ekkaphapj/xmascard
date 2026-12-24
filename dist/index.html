@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#031337">
+<meta name="description" content="ส่งความอบอุ่นในคืนคริสต์มาสผ่านการ์ดพร้อมคำอวยพรถึงคนพิเศษ">
+<meta property="og:title" content="Merry Christmas 2026 • Winterwish">
+<meta property="og:description" content="เปิดการ์ดคริสต์มาสและอ่านคำอวยพรที่ส่งถึงคุณ">
+<meta property="og:image" content="https://winterwish-xmas-26.b4754161.chatgpt.site/village.webp">
+<title>Winterwish • Merry Christmas 2026</title>
+<link rel="icon" href="star.svg" type="image/svg+xml">
+<link rel="preload" href="village.webp" media="(width > 64dvh)" as="image">
+<link rel="preload" href="portrait.webp" media="(max-width:64dvh)" as="image">
+<link rel="preload" href="great-vibes.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="card.js"></script>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="envelope" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.4"/><path d="m3 6 8 6a1.7 1.7 0 0 0 2 0l8-6M3 18l6-6m12 6-6-6"/></symbol>
+ <symbol id="note" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+ <symbol id="link" viewBox="0 0 24 24"><path d="m10 13 4-4m-5 6 1-2m-2-2 5-5a4.25 4.25 0 0 1 6 6l-3 3M16 13l-5 5a4.25 4.25 0 1 1-6-6l3-3"/></symbol>
+ <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="m8 10.5 7-4M8 13.5l7 4"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3q.9 8.1 8 9-7.1.9-8 9-.9-8.1-8-9 7.1-.9 8-9ZM19 2v6m-3-3h6"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <path id="ray" d="M0 0V-15M-4-12l4 4 4-4M-4-6l4 4 4-4"/>
+ <symbol id="snow" viewBox="-17 -17 34 34"><use href="#ray"/><use href="#ray" transform="rotate(60)"/><use href="#ray" transform="rotate(120)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(240)"/><use href="#ray" transform="rotate(300)"/></symbol>
+</svg>
+<main>
+ <div id="scene">
+  <picture><source media="(max-width:64dvh)" srcset="portrait.webp">
+   <img src="village.webp" draggable="false" alt="ต้นคริสต์มาสประดับไฟสีทองกลางหมู่บ้านหิมะยามค่ำคืน" fetchpriority="high">
+  </picture>
+  <button id="tree" aria-label="แตะต้นคริสต์มาสให้ดาวเปล่งประกาย"></button>
+ </div>
+ <canvas id="sky" aria-hidden="true"></canvas>
+ <header>
+  <div class="brand"><svg><use href="#snow"/></svg>Winterwish</div>
+  <button id="music" class="round" aria-label="เปิดเพลง" title="เปิดเพลง" aria-pressed="false"><svg><use href="#note"/><path id="slash" d="m3 3 18 18"/></svg></button>
+  <audio loop preload="none" src="wish.mp3"></audio>
+ </header>
+ <h1 lang="en"><span>Merry Christmas</span><small><i></i>2026<i></i></small></h1>
+ <div class="actions">
+  <div id="name" hidden></div>
+  <button class="gold" id="start"><svg><use href="#envelope"/></svg><span>สร้างการ์ดอวยพร</span></button>
+  <p role="alert" id="error" hidden>ลิงก์การ์ดไม่ครบ ลองขอลิงก์ใหม่จากผู้ส่งนะ</p>
+ </div>
+</main>
+<dialog id="editor" aria-labelledby="editTitle">
+ <button type="button" class="close round" aria-label="ปิด"><svg><use href="#close"/></svg></button>
+ <form>
+  <svg class="ornament"><use href="#snow"/></svg>
+  <h2 id="editTitle">เขียนการ์ดคริสต์มาส</h2>
+  <label for="to">ถึง</label><input id="to" placeholder="ชื่อผู้รับ" required maxlength="40" autocomplete="off" enterkeyhint="next">
+  <div class="row"><label for="wish">คำอวยพร</label><button type="button" id="suggest" class="text"><svg><use href="#spark"/></svg>สุ่มคำอวยพร</button></div>
+  <div class="message"><textarea id="wish" required maxlength="220" rows="4"></textarea><span id="count"></span></div>
+  <label for="from">จาก <span>(ไม่บังคับ)</span></label><input id="from" placeholder="ชื่อของคุณ" maxlength="40" autocomplete="off" enterkeyhint="done">
+  <button class="gold" type="submit"><svg><use href="#eye"/></svg>ดูตัวอย่างการ์ด</button>
+ </form>
+</dialog>
+<dialog id="letter" aria-labelledby="dear">
+ <button type="button" class="close round" aria-label="ปิด"><svg><use href="#close"/></svg></button>
+ <article>
+  <svg class="ornament"><use href="#snow"/></svg>
+  <div lang="en" class="script">Merry Christmas</div>
+  <div class="year"><i></i>2026<i></i></div>
+  <h2 id="dear"></h2>
+  <p id="words"></p><p id="signed"></p>
+  <div class="end">✦</div>
+ </article>
+ <section id="sharing">
+  <div class="share-row">
+   <button id="copy" class="gold"><svg><use href="#link"/></svg>คัดลอกลิงก์</button>
+   <button id="share" class="gold"><svg><use href="#share"/></svg>แชร์การ์ด</button>
+  </div>
+  <input id="manual" readonly hidden aria-label="ลิงก์การ์ด">
+  <p class="hint">ทุกคนที่มีลิงก์นี้จะอ่านคำอวยพรได้</p>
+  <button class="text" id="edit">แก้ไขการ์ด</button>
+ </section>
+ <a class="text" id="new" href="./" hidden>สร้างการ์ดของฉัน</a>
+ <div role="status" id="notice" hidden></div>
+</dialog>
+<p role="status" id="soundMessage" hidden>เปิดเพลงไม่ได้ ลองอีกครั้งนะ</p>
+</body>
+</html>
