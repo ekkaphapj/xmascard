@@ -13,8 +13,9 @@
 <link rel="preload" href="village.webp" media="(width > 64dvh)" as="image">
 <link rel="preload" href="portrait.webp" media="(max-width:64dvh)" as="image">
 <link rel="preload" href="great-vibes.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script defer src="card.js"></script>
+<script>if(location.hash)document.documentElement.classList.add("waiting")</script>
+<link rel="stylesheet" href="style.css?v=2">
+<script defer src="card.js?v=2"></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,6 +26,7 @@
  <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="m8 10.5 7-4M8 13.5l7 4"/></symbol>
  <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3q.9 8.1 8 9-7.1.9-8 9-.9-8.1-8-9 7.1-.9 8-9ZM19 2v6m-3-3h6"/></symbol>
  <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="replayIcon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.8 6M4 5v6h6"/></symbol>
  <path id="ray" d="M0 0V-15M-4-12l4 4 4-4M-4-6l4 4 4-4"/>
  <symbol id="snow" viewBox="-17 -17 34 34"><use href="#ray"/><use href="#ray" transform="rotate(60)"/><use href="#ray" transform="rotate(120)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(240)"/><use href="#ray" transform="rotate(300)"/></symbol>
 </svg>
@@ -43,10 +45,21 @@
  </header>
  <h1 lang="en"><span>Merry Christmas</span><small><i></i>2026<i></i></small></h1>
  <div class="actions">
-  <div id="name" hidden></div>
   <button class="gold" id="start"><svg><use href="#envelope"/></svg><span>สร้างการ์ดอวยพร</span></button>
   <p role="alert" id="error" hidden>ลิงก์การ์ดไม่ครบ ลองขอลิงก์ใหม่จากผู้ส่งนะ</p>
  </div>
+ <button id="skip" hidden>ข้ามไปอ่านคำอวยพร</button>
+ <section id="greeting" aria-label="การ์ดคริสต์มาส" hidden>
+  <div id="messageArea" tabindex="0">
+   <h2 id="name"></h2>
+   <p id="greetingText"></p>
+   <p id="signature"></p>
+  </div>
+  <div class="tools">
+   <button class="text" id="replay"><svg><use href="#replayIcon"/></svg>ดูอีกครั้ง</button>
+   <a class="text" id="new" href="./"><svg><use href="#envelope"/></svg>สร้างการ์ดของฉัน</a>
+  </div>
+ </section>
 </main>
 <dialog id="editor" aria-labelledby="editTitle">
  <button type="button" class="close round" aria-label="ปิด"><svg><use href="#close"/></svg></button>
@@ -77,9 +90,10 @@
   </div>
   <input id="manual" readonly hidden aria-label="ลิงก์การ์ด">
   <p class="hint">ทุกคนที่มีลิงก์นี้จะอ่านคำอวยพรได้</p>
-  <button class="text" id="edit">แก้ไขการ์ด</button>
+  <div class="tools"><button class="text" id="edit">แก้ไขการ์ด</button>
+   <a class="text" id="watch" target="_blank" rel="noopener"><svg><use href="#spark"/></svg>ดูแบบผู้รับ</a>
+  </div>
  </section>
- <a class="text" id="new" href="./" hidden>สร้างการ์ดของฉัน</a>
  <div role="status" id="notice" hidden></div>
 </dialog>
 <p role="status" id="soundMessage" hidden>เปิดเพลงไม่ได้ ลองอีกครั้งนะ</p>

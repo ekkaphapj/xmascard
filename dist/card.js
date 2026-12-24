@@ -57,24 +57,19 @@ function route() {
     catch { $("error").hidden = false; }
   }
   document.body.classList.toggle("received", !!received);
-  $("name").hidden = !received;
-  $("name").textContent = received ? "ถึง " + received[0] : "";
-  document.body.classList.toggle("longname", !!received && received[0].length>19);
-  $("start").querySelector("span").textContent = received ? "เปิดอ่านคำอวยพร" : "สร้างการ์ดอวยพร";
+  beginIntro();
 }
 window.addEventListener("hashchange",route);
-route();
-function openCard([who, words, sender], preview) {
+function openCard([who, words, sender]) {
   $("dear").textContent = "ถึง " + who;
   $("words").textContent = words;
   $("signed").textContent = sender ? "จาก " + sender : "";
   $("signed").hidden = !sender;
-  $("sharing").hidden = !preview;
-  $("new").hidden = preview;
+  $("watch").href = shareURL;
   $("manual").hidden = $("notice").hidden = true;
   showDialog(letter);
 }
-$("start").onclick = () => received ? openCard(received,false) : showDialog(editor);
+$("start").onclick = () => showDialog(editor);
 editor.querySelector("form").onsubmit = e => {
   e.preventDefault();
   for(const [field,label] of [[to,"ใส่ชื่อผู้รับ"],[wish,"เขียนคำอวยพร"]]) {
@@ -89,7 +84,7 @@ editor.querySelector("form").onsubmit = e => {
   url.hash = encodeCard(card);
   shareURL = url.href;
   editor.close();
-  openCard(card,true);
+  openCard(card);
 };
 $("edit").onclick = () => {letter.close();showDialog(editor)};
 function notify(message) {
@@ -172,6 +167,86 @@ function sparkle(x,y,s,alpha) {
   ctx.quadraticCurveTo(x-s*.08,y-s*.07,x,y-s);
   ctx.fill();
 }
+const picture = scene.querySelector("img");
+const greeting = $("greeting");
+const clamp = v => Math.min(1, Math.max(0,v));
+const smooth = v => { const k=clamp(v); return k*k*(3-2*k) };
+let intro=null, shadow=null;
+
+// A light mask follows the outline of the tree. Hide the painted warm bulbs
+// more strongly than the red baubles, snow and needles around them.
+function makeShadow(phone) {
+  const [left,top,width,height] = phone ? [0,340,941,1080] : [456,194,760,676];
+  const layer = document.createElement("canvas");
+  layer.width=width; layer.height=height;
+  const brush=layer.getContext("2d");
+  brush.drawImage(picture,left,top,width,height,0,0,width,height);
+  const pixels=brush.getImageData(0,0,width,height), data=pixels.data;
+  const peak=phone?508:300, base=phone?1200:753, middle=phone?472:837;
+  for(let y=0;y<height;y++) {
+    const level=(y+top-peak)/(base-peak);
+    const radius=.068+.51*clamp(level);
+    const fade=smooth((1.26-level)/.18);
+    for(let x=0;x<width;x++) {
+      const i=(y*width+x)*4, dx=Math.abs(x+left-middle)/(base-peak);
+      const cone=smooth((radius+.065-dx)/.1)*smooth((level+.09)/.11)*fade;
+      const tip=smooth(1-(dx*dx+level*level)/.038);
+      const r=data[i], green=data[i+1], b=data[i+2];
+      const warm=clamp((r-b+12)/60)*clamp((green-45)/100);
+      const bright=clamp((Math.min(r,green)-182)/50);
+      const strength=Math.max(cone,tip);
+      const dim=Math.max(.43*cone,.68*tip, strength*Math.max(warm,bright)*.96);
+      const ambient=tip*(1-smooth((level-.05)/.1));
+      data[i]=3+ambient*5; data[i+1]=16+ambient*16; data[i+2]=44+ambient*37;
+      data[i+3]=255*dim;
+    }
+  }
+  brush.putImageData(pixels,0,0);
+  return {layer,left,top,phone};
+}
+function beginIntro() {
+  document.body.classList.toggle("loading",!!received);
+  greeting.hidden=true;
+  greeting.classList.remove("instant");
+  $("skip").hidden=!received;
+  $("tree").disabled=!!received;
+  intro=null; motes=[]; pulse=-5000;
+  sky.style.opacity="";
+  if(received) {
+    const [person,words,sender]=received;
+    $("name").textContent="ถึง "+person;
+    $("signature").textContent=sender?"จาก "+sender:"";
+    $("signature").hidden=!sender;
+    $("greetingText").replaceChildren();
+    const lines=words.split("\n");
+    lines.forEach((line,i)=>{
+      const span=document.createElement("span");
+      span.textContent=line;
+      span.style.setProperty("--delay",Math.min(i*.21,.9)+"s");
+      if(i) $("greetingText").append(document.createElement("br"));
+      $("greetingText").append(span);
+    });
+    $("signature").style.setProperty("--delay",Math.min(lines.length*.21,1)+"s");
+    intro={time:0};
+    if(reduce.matches || (picture.complete && !picture.naturalWidth)) showGreeting(true);
+  }
+  fit();
+  document.documentElement.classList.remove("waiting");
+}
+function showGreeting(instant) {
+  if(!received) return;
+  document.body.classList.remove("loading");
+  if(instant) intro=null;
+  $("tree").disabled=false;
+  $("skip").hidden=true;
+  greeting.classList.toggle("instant",instant);
+  greeting.hidden=false;
+  $("messageArea").scrollTop=0;
+}
+$("skip").onclick=()=>{showGreeting(true);restart()};
+$("replay").onclick=beginIntro;
+picture.addEventListener("error",()=>showGreeting(true));
+
 function fit() {
   w=sky.clientWidth; h=sky.clientHeight;
   box=scene.getBoundingClientRect();
@@ -186,29 +261,69 @@ function fit() {
 function paint(now) {
   if(!reduce.matches) frame=requestAnimationFrame(paint);
   if(now-last<30 && last) return;
-  const dt=last ? Math.min(.06,(now-last)/1000) : 0;
+  const dt=last ? Math.max(0,Math.min(.1,(now-last)/1000)) : 0;
   last=now;
   const phone=portrait.matches;
   const t=now/1000, sx=box.width/(phone?941:1672), sy=box.height/(phone?1672:941);
   const X=x=>box.left+x*sx, Y=y=>box.top+y*sy;
   const starX=X(phone?472:837), starY=Y(phone?508:300), size=phone?sy*1.65:sy;
   ctx.clearRect(0,0,w,h);
+  if(intro && picture.complete && picture.naturalWidth) {
+    intro.time+=dt;
+    if(intro.time>=4.35 && greeting.hidden) showGreeting(false);
+    if(intro.time>6) intro=null;
+  }
+  const elapsed=intro?intro.time:10;
+  const bottom=phone?1230:805, tip=phone?508:300;
+  const front=bottom-(bottom-tip)*(elapsed-.43)/3.22;
+  const level=y=>smooth((y-front)/(bottom-tip)*12+.5);
+  const star=smooth((elapsed-3.53)/.5);
+  const flash=Math.exp(-(((elapsed-3.93)/.36)**2));
+  if(elapsed<4.05 && picture.complete && picture.naturalWidth) {
+    if(!shadow || shadow.phone!==phone) shadow=makeShadow(phone);
+    document.body.classList.remove("loading");
+    const {layer,left,top}=shadow;
+    ctx.globalCompositeOperation="source-over";
+    ctx.globalAlpha=1;
+    ctx.drawImage(layer,X(left),Y(top),layer.width*sx,layer.height*sy);
+    // Remove the shadow below a feathered wave, keeping the star dark until last.
+    const edge=Y(Math.max(front,tip+(bottom-tip)*.08)), feather=42*size;
+    const clear=ctx.createLinearGradient(0,edge-feather,0,edge+feather);
+    clear.addColorStop(0,"rgba(0,0,0,"+star+")");
+    clear.addColorStop(1,"black");
+    ctx.globalCompositeOperation="destination-out";
+    ctx.fillStyle=clear;
+    ctx.fillRect(0,0,w,h);
+  }
   ctx.globalCompositeOperation="lighter";
   const age=(now-pulse)/1000;
   const wave=y=>age>2 ? 0 : Math.exp(-((age*600-(825-y))**2)/8800);
-  light(starX,starY,size*(68+13*Math.sin(t*2)+wave(300)*56),.56+.24*Math.sin(t*2));
-  sparkle(starX,starY,size*(19+Math.sin(t*2)*12),.76);
+  light(starX,starY,size*(68+13*Math.sin(t*2)+wave(300)*56+flash*110),star*(.56+.24*Math.sin(t*2)));
+  sparkle(starX,starY,size*(19+Math.sin(t*2)*12+flash*43),star*(.76-.24*flash));
+  if(elapsed>3.72 && elapsed<5.95) {
+    const k=(elapsed-3.72)/2.23;
+    for(let i=0;i<44;i++) {
+      const angle=i*2.4, radius=(1-(1-k)**4)*size*(49+i%9*14);
+      const x=starX+Math.cos(angle)*radius,y=starY+Math.sin(angle)*radius*.69+k*k*size*110;
+      const opacity=smooth(k*9)*(1-k)**1.5;
+      light(x,y,10*size,opacity);
+      sparkle(x,y,size*(3+i%6),opacity);
+    }
+  }
   (phone?phoneBulbs:bulbs).forEach(([x,y],i)=>{
+    const lit=level(y);
+    if(!lit)return;
     const a=(.5+.5*Math.sin(t*(1.65+i%3*.39)+i*7.67))**3;
-    const active=Math.max(wave(phone?y*.64:y),a);
-    light(X(x),Y(y),size*(11+active*21),.14+active*.82);
-    if(active>.6) sparkle(X(x),Y(y),size*12*active,(active-.6)*2.4);
+    const ignite=Math.exp(-(((front-y)/(bottom-tip)*11+.55)**2));
+    const active=Math.max(wave(phone?y*.64:y),a,ignite);
+    light(X(x),Y(y),size*(11+active*21+ignite*14),lit*(.14+active*.82));
+    if(active>.6) sparkle(X(x),Y(y),size*(12+ignite*3)*active,lit*(active-.6)*2.4);
   });
   for(let i=0;i<12;i++) {
     const progress=(t*.24+i/12)%1;
     const y=starY+(460-progress*420)*size;
     const x=starX+(500-progress*440)*.63*size*Math.sin(progress*19+t*.58);
-    light(x,y,size*9,Math.sin(progress*Math.PI)*.92);
+    light(x,y,size*9,Math.sin(progress*Math.PI)*.92*level((y-box.top)/sy));
   }
   motes=motes.filter(m=>t-m.start<m.life);
   for(const m of motes) {
@@ -245,5 +360,8 @@ $("tree").onclick = e => {
 new ResizeObserver(fit).observe(scene);
 window.addEventListener("resize",fit);
 document.addEventListener("visibilitychange",restart);
-reduce.addEventListener("change",restart);
-fit();
+reduce.addEventListener("change",()=>{
+  if(reduce.matches && received) showGreeting(true);
+  restart();
+});
+route();
