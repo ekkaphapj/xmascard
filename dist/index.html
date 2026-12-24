@@ -14,8 +14,8 @@
 <link rel="preload" href="portrait.webp" media="(max-width:64dvh)" as="image">
 <link rel="preload" href="great-vibes.ttf" as="font" type="font/ttf" crossorigin>
 <script>if(location.hash)document.documentElement.classList.add("waiting")</script>
-<link rel="stylesheet" href="style.css?v=2">
-<script defer src="card.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="card.js?v=3"></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -41,22 +41,34 @@
  <header>
   <div class="brand"><svg><use href="#snow"/></svg>Winterwish</div>
   <button id="music" class="round" aria-label="เปิดเพลง" title="เปิดเพลง" aria-pressed="false"><svg><use href="#note"/><path id="slash" d="m3 3 18 18"/></svg></button>
-  <audio loop preload="none" src="wish.mp3"></audio>
+  <audio loop preload="none" src="christmas.mp3"></audio>
  </header>
  <h1 lang="en"><span>Merry Christmas</span><small><i></i>2026<i></i></small></h1>
  <div class="actions">
   <button class="gold" id="start"><svg><use href="#envelope"/></svg><span>สร้างการ์ดอวยพร</span></button>
   <p role="alert" id="error" hidden>ลิงก์การ์ดไม่ครบ ลองขอลิงก์ใหม่จากผู้ส่งนะ</p>
  </div>
- <button id="skip" hidden>ข้ามไปอ่านคำอวยพร</button>
+ <div class="intro-controls">
+  <button id="withMusic" class="gold" hidden><svg><use href="#note"/></svg>เล่นพร้อมเพลง</button>
+  <button id="skip" hidden>ข้ามไปอ่านคำอวยพร</button>
+ </div>
  <section id="greeting" aria-label="การ์ดคริสต์มาส" hidden>
-  <div id="messageArea" tabindex="0">
-   <h2 id="name"></h2>
-   <p id="greetingText"></p>
-   <p id="signature"></p>
+  <div class="delivery">
+   <div class="santa" role="img" aria-label="ซานต้ายิ้มแล้วยื่นของขวัญให้คุณ">
+    <div class="figure"><div class="poses"></div>
+     <span class="glints" aria-hidden="true"><b>✦</b><b>✦</b><b>✦</b></span>
+    </div>
+   </div>
+   <div class="speech">
+    <div id="messageArea" tabindex="0">
+     <h2 id="name"></h2>
+     <p id="greetingText"></p>
+     <p id="signature"></p>
+    </div>
+   </div>
   </div>
   <div class="tools">
-   <button class="text" id="replay"><svg><use href="#replayIcon"/></svg>ดูอีกครั้ง</button>
+   <button class="text" id="replay"><svg><use href="#replayIcon"/></svg><span>ดูอีกครั้ง</span></button>
    <a class="text" id="new" href="./"><svg><use href="#envelope"/></svg>สร้างการ์ดของฉัน</a>
   </div>
  </section>

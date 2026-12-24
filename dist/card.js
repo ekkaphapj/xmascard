@@ -57,7 +57,7 @@ function route() {
     catch { $("error").hidden = false; }
   }
   document.body.classList.toggle("received", !!received);
-  beginIntro();
+  beginIntro(false);
 }
 window.addEventListener("hashchange",route);
 function openCard([who, words, sender]) {
@@ -112,19 +112,52 @@ $("share").onclick = async () => {
   catch (e) {if(e.name !== "AbortError") notify("แชร์ไม่ได้ ลองคัดลอกลิงก์แทน");}
 };
 const music = document.querySelector("audio");
-$("music").onclick = async () => {
-  if (!music.paused) return music.pause();
-  try {await music.play()}
-  catch {
-    $("soundMessage").hidden=false;
-    setTimeout(()=> $("soundMessage").hidden=true,2400);
-  }
-};
-for(const event of ["play","pause"]) music.addEventListener(event,()=>{
-  $("music").setAttribute("aria-pressed", String(!music.paused));
-  $("music").title = music.paused ? "เปิดเพลง" : "หยุดเพลง";
+let quiet=false, blocked=false, playRequest=0, syncing=false, waitUntil=0;
+function updateMusic() {
+  const playing=!music.paused;
+  $("music").setAttribute("aria-pressed", String(playing));
+  $("music").title = playing ? "หยุดเพลง" : "เปิดเพลง";
   $("music").setAttribute("aria-label",$("music").title);
-});
+  $("withMusic").hidden=!blocked || !received || !greeting.hidden;
+  $("replay").querySelector("span").textContent=blocked?"ดูพร้อมเพลง":"ดูอีกครั้ง";
+}
+function stopMusic() {
+  playRequest++;
+  if (intro) intro.followMusic=false;
+  syncing=blocked=false;
+  music.pause();
+  updateMusic();
+}
+async function playMusic({rewind=false, automatic=false}={}) {
+  const request=++playRequest;
+  blocked=false;
+  syncing=rewind;
+  waitUntil=performance.now()+1500;
+  updateMusic();
+  try {
+    if(rewind && music.currentTime) music.currentTime=0;
+    await music.play();
+  } catch(error) {
+    if(request!==playRequest) return;
+    blocked=automatic && error.name==="NotAllowedError";
+    if(!blocked && error.name!=="AbortError"){
+      $("soundMessage").hidden=false;
+      setTimeout(()=> $("soundMessage").hidden=true,2600);
+    }
+  } finally {
+    if(request===playRequest) {
+      syncing=false;
+      updateMusic();
+    }
+  }
+}
+$("music").onclick = () => {
+  quiet=!music.paused;
+  if(quiet) return stopMusic();
+  if(blocked && received && greeting.hidden) beginIntro(true);
+  else playMusic();
+};
+for(const event of ["play","pause"]) music.addEventListener(event,updateMusic);
 
 // Draw light at the painted bulbs' positions in the source illustration.
 const sky = $("sky"), scene = $("scene"), ctx = sky.getContext("2d");
@@ -204,7 +237,8 @@ function makeShadow(phone) {
   brush.putImageData(pixels,0,0);
   return {layer,left,top,phone};
 }
-function beginIntro() {
+function beginIntro(gesture) {
+  stopMusic();
   document.body.classList.toggle("loading",!!received);
   greeting.hidden=true;
   greeting.classList.remove("instant");
@@ -213,6 +247,9 @@ function beginIntro() {
   intro=null; motes=[]; pulse=-5000;
   sky.style.opacity="";
   if(received) {
+    music.preload="auto";
+    const santaImage=new Image();
+    santaImage.src="santa.webp";
     const [person,words,sender]=received;
     $("name").textContent="ถึง "+person;
     $("signature").textContent=sender?"จาก "+sender:"";
@@ -227,11 +264,36 @@ function beginIntro() {
       $("greetingText").append(span);
     });
     $("signature").style.setProperty("--delay",Math.min(lines.length*.21,1)+"s");
-    intro={time:0};
+    intro={time:0,ready:false,followMusic:false,lastSound:0,stalled:0};
+    if(gesture || picture.complete) startSound(gesture);
     if(reduce.matches || (picture.complete && !picture.naturalWidth)) showGreeting(true);
   }
   fit();
   document.documentElement.classList.remove("waiting");
+}
+function startSound(gesture) {
+  if(!received || !intro || intro.ready) return;
+  intro.ready=true;
+  if(!quiet) {
+    intro.followMusic=true;
+    playMusic({rewind:true,automatic:!gesture});
+  }
+}
+// Let the audio clock drive the lights. Fall back to elapsed time if a
+// browser blocks playback, the network stalls or the listener mutes.
+function advanceIntro(now,dt) {
+  if(syncing && now<waitUntil) return;
+  if(intro.followMusic && !music.paused && !syncing) {
+    const time=music.currentTime;
+    intro.stalled=time===intro.lastSound ? intro.stalled+dt : 0;
+    intro.lastSound=time;
+    if(intro.stalled<1) {
+      intro.time=Math.max(intro.time,Math.min(time,intro.time+.14));
+      return;
+    }
+  }
+  intro.followMusic=false;
+  intro.time+=dt;
 }
 function showGreeting(instant) {
   if(!received) return;
@@ -241,10 +303,12 @@ function showGreeting(instant) {
   $("skip").hidden=true;
   greeting.classList.toggle("instant",instant);
   greeting.hidden=false;
+  updateMusic();
   $("messageArea").scrollTop=0;
 }
 $("skip").onclick=()=>{showGreeting(true);restart()};
-$("replay").onclick=beginIntro;
+$("withMusic").onclick=$("replay").onclick=()=>beginIntro(true);
+picture.addEventListener("load",()=>startSound(false));
 picture.addEventListener("error",()=>showGreeting(true));
 
 function fit() {
@@ -269,8 +333,9 @@ function paint(now) {
   const starX=X(phone?472:837), starY=Y(phone?508:300), size=phone?sy*1.65:sy;
   ctx.clearRect(0,0,w,h);
   if(intro && picture.complete && picture.naturalWidth) {
-    intro.time+=dt;
-    if(intro.time>=4.35 && greeting.hidden) showGreeting(false);
+    if(!intro.ready) startSound(false);
+    advanceIntro(now,dt);
+    if(intro.time>=4.15 && greeting.hidden) showGreeting(false);
     if(intro.time>6) intro=null;
   }
   const elapsed=intro?intro.time:10;
