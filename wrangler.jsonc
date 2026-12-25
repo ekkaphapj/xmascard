@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "xmascard",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "xmascard-db",
+      "database_id": "7a20504f-933c-48f0-a247-489975aa81e0"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "xmas.thecottageudon.com",
+      "custom_domain": true
+    }
+  ]
+}
