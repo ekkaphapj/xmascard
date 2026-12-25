@@ -323,6 +323,11 @@
     $("signed").textContent = card.sender_name ? "จาก " + card.sender_name : "";
     $("signed").hidden = !card.sender_name;
     $("watch").href = `/${card.id}`;
+    const previewUrlLink = $("previewUrlLink");
+    if (previewUrlLink) {
+      previewUrlLink.href = `/${card.id}`;
+      previewUrlLink.textContent = shareURL;
+    }
     $("ogPreviewImg").src = `/og/${card.id}.jpg?v=${card.updated_at || Date.now()}`;
     $("manual").hidden = true;
     $("notice").hidden = true;
@@ -366,25 +371,75 @@
     if (activeCard) startEdit(activeCard);
   };
 
-  async function copyLink(url, useModalNotice = false) {
+  function fallbackExecCopy(text) {
+    const container = letter && letter.open ? letter : document.body;
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.width = "2px";
+    ta.style.height = "2px";
+    ta.style.opacity = "0";
+    ta.style.fontSize = "16px";
+    container.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(url);
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    container.removeChild(ta);
+    return ok;
+  }
+
+  function flashButtonCopied(btn) {
+    if (!btn) return;
+    const target = btn.querySelector("span") || btn;
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = target.textContent;
+    target.textContent = "✓ คัดลอกแล้ว";
+    clearTimeout(Number(btn.dataset.copyTimer || 0));
+    btn.dataset.copyTimer = String(
+      setTimeout(() => {
+        target.textContent = btn.dataset.origLabel || "คัดลอกลิงก์";
+      }, 1800)
+    );
+  }
+
+  async function copyLink(url, useModalNotice = false, btn = null) {
+    let copied = fallbackExecCopy(url);
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        // Keep synchronous execCommand copy result on restricted webviews (e.g. LINE)
+      }
+    }
+
+    if (copied) {
+      flashButtonCopied(btn);
       if (useModalNotice) notify("คัดลอกลิงก์แล้ว");
       else showToast(`คัดลอก ${url} แล้ว`);
-    } catch {
-      if (useModalNotice) {
-        $("manual").value = url;
-        $("manual").hidden = false;
-        $("manual").focus();
-        $("manual").select();
-        notify("แตะค้างเพื่อคัดลอกลิงก์");
-      } else {
-        showToast("คัดลอกไม่สำเร็จ กรุณากดตัวอย่างเพื่อคัดลอก");
-      }
+      return;
+    }
+
+    if (useModalNotice) {
+      $("manual").value = url;
+      $("manual").hidden = false;
+      $("manual").focus();
+      $("manual").select();
+      notify("แตะค้างเพื่อคัดลอกลิงก์");
+    } else {
+      showToast("แตะลิงก์ค้างเพื่อคัดลอก");
     }
   }
 
-  $("copy").onclick = () => copyLink(shareURL, true);
+  $("copy").onclick = () => copyLink(shareURL, true, $("copy"));
   $("manual").onclick = () => $("manual").select();
   $("share").hidden = !navigator.share;
   $("copy").classList.toggle("solo", !navigator.share);
@@ -399,6 +454,19 @@
     }
   };
 
+  function formatThaiDate(epochSec) {
+    if (!epochSec) return "";
+    try {
+      return new Intl.DateTimeFormat("th-TH", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Bangkok",
+      }).format(new Date(epochSec * 1000));
+    } catch {
+      return "";
+    }
+  }
+
   function renderCards() {
     const q = searchBox.value.trim().toLowerCase();
     const filtered = cardsCache.filter((c) => {
@@ -412,6 +480,9 @@
     });
 
     totalCount.textContent = String(cardsCache.length);
+    const navCount = $("navTotalCount");
+    if (navCount) navCount.textContent = String(cardsCache.length);
+
     if (!filtered.length) {
       cardList.innerHTML = "";
       const empty = document.createElement("p");
@@ -423,6 +494,7 @@
 
     const frag = document.createDocumentFragment();
     for (const card of filtered) {
+      const cardUrl = `${location.origin}/${card.id}`;
       const item = document.createElement("article");
       item.className = "card-item";
 
@@ -433,15 +505,46 @@
       title.className = "card-item-to";
       title.textContent = "ถึง " + card.recipient_name;
 
+      const meta = document.createElement("div");
+      meta.className = "card-item-meta";
+
+      const dateStr = formatThaiDate(card.created_at);
+      if (dateStr) {
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "card-item-time";
+        timeSpan.textContent = dateStr;
+        meta.appendChild(timeSpan);
+      }
+
       const badge = document.createElement("a");
       badge.className = "card-id-badge";
       badge.href = `/${card.id}`;
       badge.target = "_blank";
       badge.rel = "noopener";
       badge.textContent = `#${card.id}`;
+      meta.appendChild(badge);
 
-      head.append(title, badge);
+      head.append(title, meta);
       item.appendChild(head);
+
+      const linkRow = document.createElement("div");
+      linkRow.className = "card-link-row";
+
+      const linkAnchor = document.createElement("a");
+      linkAnchor.className = "card-link-url";
+      linkAnchor.href = `/${card.id}`;
+      linkAnchor.target = "_blank";
+      linkAnchor.rel = "noopener";
+      linkAnchor.textContent = cardUrl;
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-now-btn";
+      copyBtn.textContent = "คัดลอกลิงก์";
+      copyBtn.onclick = () => copyLink(cardUrl, false, copyBtn);
+
+      linkRow.append(linkAnchor, copyBtn);
+      item.appendChild(linkRow);
 
       const wishP = document.createElement("p");
       wishP.className = "card-item-wish";
@@ -458,21 +561,16 @@
       const actions = document.createElement("div");
       actions.className = "card-item-actions";
 
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.textContent = "คัดลอกลิงก์";
-      copyBtn.onclick = () => copyLink(`${location.origin}/${card.id}`, false);
+      const openLink = document.createElement("a");
+      openLink.href = `/${card.id}`;
+      openLink.target = "_blank";
+      openLink.rel = "noopener";
+      openLink.textContent = "เปิดดูการ์ด";
 
       const previewBtn = document.createElement("button");
       previewBtn.type = "button";
       previewBtn.textContent = "ตัวอย่าง / รูป LINE";
       previewBtn.onclick = () => openPreview(card);
-
-      const openLink = document.createElement("a");
-      openLink.href = `/${card.id}`;
-      openLink.target = "_blank";
-      openLink.rel = "noopener";
-      openLink.textContent = "เปิดการ์ด";
 
       const editBtn = document.createElement("button");
       editBtn.type = "button";
@@ -485,7 +583,7 @@
       delBtn.textContent = "ลบ";
       delBtn.onclick = async () => {
         if (!confirm(`ต้องการลบการ์ด #${card.id} ของ "${card.recipient_name}" ใช่ไหม?`)) return;
-        const res = await fetch(`/api/cards/${card.id}`, { method: "DELETE" });
+        const res = await fetch(`/api/cards/${card.id}`, { method: "DELETE", credentials: "same-origin" });
         if (res.ok) {
           if (editingId.value === card.id) resetForm();
           showToast(`ลบการ์ด #${card.id} แล้ว`);
@@ -495,7 +593,7 @@
         }
       };
 
-      actions.append(copyBtn, previewBtn, openLink, editBtn, delBtn);
+      actions.append(openLink, previewBtn, editBtn, delBtn);
       item.appendChild(actions);
       frag.appendChild(item);
     }
@@ -506,7 +604,7 @@
 
   async function loadCards() {
     try {
-      const res = await fetch("/api/cards");
+      const res = await fetch("/api/cards", { cache: "no-store", credentials: "same-origin" });
       if (res.status === 401) {
         location.reload();
         return;
@@ -517,6 +615,13 @@
     } catch {
       cardList.innerHTML = '<p class="admin-alert">โหลดรายการการ์ดไม่สำเร็จ</p>';
     }
+  }
+
+  if ($("refreshCards")) {
+    $("refreshCards").onclick = async () => {
+      await loadCards();
+      showToast("อัปเดตรายการการ์ดแล้ว");
+    };
   }
 
   searchBox.oninput = renderCards;

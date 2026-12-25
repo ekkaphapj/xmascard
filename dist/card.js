@@ -39,6 +39,18 @@ function updateMusic() {
     replayBtn.querySelector("span").textContent = blocked ? "ดูพร้อมเพลง" : "ดูอีกครั้ง";
   }
 }
+function haltMusicForLeave(resetTime = false) {
+  playRequest++;
+  if (intro) intro.followMusic = false;
+  syncing = false;
+  if (music) {
+    try {
+      music.pause();
+      if (resetTime) music.currentTime = 0;
+    } catch {}
+  }
+  updateMusic();
+}
 function stopMusic() {
   if (!music) return;
   playRequest++;
@@ -48,7 +60,7 @@ function stopMusic() {
   updateMusic();
 }
 async function playMusic({ rewind = false, automatic = false } = {}) {
-  if (!music) return;
+  if (!music || document.hidden) return;
   const request = ++playRequest;
   blocked = false;
   syncing = rewind;
@@ -57,6 +69,10 @@ async function playMusic({ rewind = false, automatic = false } = {}) {
   try {
     if (rewind && music.currentTime) music.currentTime = 0;
     await music.play();
+    if (request !== playRequest || document.hidden) {
+      music.pause();
+      return;
+    }
   } catch (error) {
     if (request !== playRequest) return;
     blocked = automatic && error.name === "NotAllowedError";
@@ -346,7 +362,24 @@ $("tree").onclick = e => {
 };
 new ResizeObserver(fit).observe(scene);
 window.addEventListener("resize", fit);
-document.addEventListener("visibilitychange", restart);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || document.visibilityState !== "visible") {
+    haltMusicForLeave(false);
+    cancelAnimationFrame(frame);
+  } else {
+    restart();
+  }
+});
+document.addEventListener("webkitvisibilitychange", () => {
+  if (document.hidden) haltMusicForLeave(false);
+});
+window.addEventListener("pagehide", () => haltMusicForLeave(true));
+window.addEventListener("beforeunload", () => haltMusicForLeave(true));
+window.addEventListener("unload", () => haltMusicForLeave(true));
+document.addEventListener("freeze", () => haltMusicForLeave(false));
+if (matchMedia("(pointer: coarse)").matches) {
+  window.addEventListener("blur", () => haltMusicForLeave(false));
+}
 reduce.addEventListener("change", () => {
   if (reduce.matches && received) showGreeting(true);
   restart();

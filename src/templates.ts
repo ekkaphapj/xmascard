@@ -81,9 +81,9 @@ export function renderRecipientPage(card: CardRecord, origin: string): string {
 <link rel="preload" href="/village.webp" media="(width > 64dvh)" as="image">
 <link rel="preload" href="/portrait.webp" media="(max-width:64dvh)" as="image">
 <link rel="preload" href="/great-vibes.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/style.css?v=6">
 <script id="card-data" type="application/json">${payload}</script>
-<script defer src="/card.js?v=4"></script>
+<script defer src="/card.js?v=6"></script>
 </head>
 <body class="received recipient-only">
 ${SVG_ICONS}
@@ -96,7 +96,7 @@ ${SVG_ICONS}
  </header>
  <h1 lang="en"><span>Merry Christmas</span><small><i></i>2026<i></i></small></h1>
  <div class="intro-controls">
-  <button id="withMusic" class="gold" hidden><svg><use href="#note"/></svg>เล่นพร้อมเพลง</button>
+  <button id="withMusic" class="gold" hidden><svg><use href="#envelope"/></svg>เปิดการ์ดอวยพร</button>
   <button id="skip" hidden>ข้ามไปอ่านคำอวยพร</button>
  </div>
  <section id="greeting" aria-label="การ์ดคริสต์มาส" hidden>
@@ -146,8 +146,8 @@ export function renderPublicLandingPage(origin: string, notFound = false): strin
 <link rel="preload" href="/village.webp" media="(width > 64dvh)" as="image">
 <link rel="preload" href="/portrait.webp" media="(max-width:64dvh)" as="image">
 <link rel="preload" href="/great-vibes.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4">
-<script defer src="/card.js?v=4"></script>
+<link rel="stylesheet" href="/style.css?v=6">
+<script defer src="/card.js?v=6"></script>
 </head>
 <body>
 ${SVG_ICONS}
@@ -183,8 +183,8 @@ export function renderAdminLoginPage(options: { error?: string; misconfigured?: 
 <meta name="robots" content="noindex, nofollow">
 <title>เข้าสู่ระบบผู้ดูแล • Winterwish</title>
 <link rel="icon" href="/star.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css?v=4">
-<script defer src="/card.js?v=4"></script>
+<link rel="stylesheet" href="/style.css?v=6">
+<script defer src="/card.js?v=6"></script>
 </head>
 <body class="admin-page">
 ${SVG_ICONS}
@@ -228,9 +228,9 @@ export function renderAdminDashboardPage(origin: string): string {
 <meta name="robots" content="noindex, nofollow">
 <title>จัดการการ์ดคริสต์มาส • Winterwish Admin</title>
 <link rel="icon" href="/star.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css?v=4">
-<script defer src="/card.js?v=4"></script>
-<script defer src="/admin.js?v=4"></script>
+<link rel="stylesheet" href="/style.css?v=6">
+<script defer src="/card.js?v=6"></script>
+<script defer src="/admin.js?v=6"></script>
 </head>
 <body class="admin-page">
 ${SVG_ICONS}
@@ -244,8 +244,12 @@ ${SVG_ICONS}
   </div>
   <audio loop preload="none" src="/christmas.mp3?v=5"></audio>
  </header>
+ <nav class="admin-quick-nav" aria-label="เมนูลัดหน้าแอดมิน">
+  <a href="#createCardSection" class="quick-pill">สร้างการ์ดใหม่</a>
+  <a href="#issuedCardsSection" class="quick-pill quick-pill-gold">รายการการ์ดที่ออกไปแล้ว (<span id="navTotalCount">0</span>)</a>
+ </nav>
  <div class="admin-grid" data-origin="${escapeHtml(origin)}">
-  <section class="admin-panel">
+  <section id="createCardSection" class="admin-panel">
    <div class="admin-panel-head">
     <h2 id="formHeading">สร้างการ์ดคริสต์มาส</h2>
     <button type="button" id="cancelEdit" class="text" hidden>ยกเลิกการแก้ไข</button>
@@ -269,10 +273,13 @@ ${SVG_ICONS}
     <button id="submitCard" class="gold" type="submit"><svg><use href="#eye"/></svg><span>บันทึกและสร้างลิงก์การ์ด</span></button>
    </form>
   </section>
-  <section class="admin-panel admin-list-panel">
+  <section id="issuedCardsSection" class="admin-panel admin-list-panel">
    <div class="admin-panel-head">
-    <h2>การ์ดทั้งหมด (<span id="totalCount">0</span>)</h2>
-    <input id="searchBox" class="admin-search" type="search" placeholder="ค้นหาชื่อ หรือเลข ID...">
+    <h2>รายการการ์ดที่ออกไปแล้ว (<span id="totalCount">0</span>)</h2>
+    <div class="admin-list-tools">
+     <input id="searchBox" class="admin-search" type="search" placeholder="ค้นหาชื่อ หรือเลข ID...">
+     <button type="button" id="refreshCards" class="admin-refresh">รีเฟรช</button>
+    </div>
    </div>
    <div id="cardList" class="card-list">
     <p class="hint">กำลังโหลดรายการการ์ด...</p>
@@ -295,8 +302,9 @@ ${SVG_ICONS}
   <img id="ogPreviewImg" alt="ตัวอย่างภาพ Thumbnail บน LINE" loading="lazy">
  </div>
  <section id="sharing">
+  <a id="previewUrlLink" class="preview-url-pill" target="_blank" rel="noopener"></a>
   <div class="share-row">
-   <button id="copy" class="gold" type="button"><svg><use href="#link"/></svg>คัดลอกลิงก์</button>
+   <button id="copy" class="gold" type="button"><svg><use href="#link"/></svg><span>คัดลอกลิงก์</span></button>
    <button id="share" class="gold" type="button"><svg><use href="#share"/></svg>แชร์การ์ด</button>
   </div>
   <input id="manual" readonly hidden aria-label="ลิงก์การ์ด">
